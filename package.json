@@ -1,0 +1,18 @@
+{
+  "name": "notebooklm-customizer",
+  "version": "1.0.0",
+  "description": "Customize NotebookLM notebook icons with your own images",
+  "type": "module",
+  "scripts": {
+    "dev": "vite build --watch",
+    "build": "tsc && vite build && npx esbuild src/popup.ts --bundle --outfile=dist/popup.js --format=esm --platform=browser",
+    "clean": "rimraf dist"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.0.260",
+    "rimraf": "^5.0.5",
+    "sharp": "^0.34.5",
+    "typescript": "^5.3.3",
+    "vite": "^5.0.12"
+  }
+}

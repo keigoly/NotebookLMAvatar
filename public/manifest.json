@@ -1,0 +1,50 @@
+{
+    "manifest_version": 3,
+    "name": "NotebookLM Avatar",
+    "version": "1.0.0",
+    "description": "Customize NotebookLM notebook icons with your own images",
+    "permissions": [
+        "storage"
+    ],
+    "host_permissions": [
+        "*://notebooklm.google.com/*"
+    ],
+    "action": {
+        "default_popup": "popup.html",
+        "default_icon": {
+            "16": "icons/icon16.png",
+            "48": "icons/icon48.png",
+            "128": "icons/icon128.png"
+        },
+        "default_title": "NotebookLM Avatar"
+    },
+    "content_scripts": [
+        {
+            "matches": [
+                "*://notebooklm.google.com/*"
+            ],
+            "js": [
+                "content_script.js"
+            ],
+            "css": [
+                "styles.css"
+            ],
+            "run_at": "document_idle"
+        }
+    ],
+    "icons": {
+        "16": "icons/icon16.png",
+        "48": "icons/icon48.png",
+        "128": "icons/icon128.png"
+    },
+    "web_accessible_resources": [
+        {
+            "resources": [
+                "assets/*"
+            ],
+            "matches": [
+                "<all_urls>"
+            ]
+        }
+    ]
+}

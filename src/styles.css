@@ -1,0 +1,246 @@
+/**
+ * NotebookLM Avatar Styles
+ * 
+ * カスタムアイコンと編集ボタンのスタイル
+ * 既存UIを邪魔しないミニマルなデザイン
+ */
+
+/* =====================================================
+   編集ボタン
+   ===================================================== */
+.nlm-customizer-edit-btn {
+  position: absolute;
+  bottom: 4px;
+  right: 4px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background-color: rgba(0, 0, 0, 0.6);
+  color: white;
+  font-size: 14px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transform: scale(0.8);
+  transition: opacity 0.2s ease, transform 0.2s ease, background-color 0.2s ease;
+  z-index: 10;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.nlm-customizer-edit-btn:hover {
+  background-color: rgba(0, 0, 0, 0.8);
+  transform: scale(1.1);
+}
+
+.nlm-customizer-edit-btn:active {
+  transform: scale(0.95);
+}
+
+/* ホバー時にボタンを表示 */
+.nlm-customizer-icon-container:hover .nlm-customizer-edit-btn {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* =====================================================
+   カスタムアイコン
+   ===================================================== */
+.nlm-customizer-icon {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* アイコンコンテナの基本スタイル */
+.nlm-customizer-icon-container {
+  position: relative;
+  overflow: visible;
+}
+
+/* =====================================================
+   アニメーション
+   ===================================================== */
+@keyframes nlm-customizer-fade-in {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.nlm-customizer-icon {
+  animation: nlm-customizer-fade-in 0.3s ease;
+}
+
+/* =====================================================
+   ダークモード対応（自動検出）
+   ===================================================== */
+@media (prefers-color-scheme: dark) {
+  .nlm-customizer-edit-btn {
+    background-color: rgba(255, 255, 255, 0.2);
+    color: white;
+  }
+
+  .nlm-customizer-edit-btn:hover {
+    background-color: rgba(255, 255, 255, 0.4);
+  }
+}
+
+/* =====================================================
+   編集モーダル
+   ===================================================== */
+.nlm-customizer-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 99999;
+  opacity: 0;
+  animation: nlm-customizer-fade-in 0.2s ease forwards;
+}
+
+.nlm-customizer-modal-container {
+  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f0f23 100%);
+  border-radius: 16px;
+  padding: 24px;
+  max-width: 320px;
+  width: 90%;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.1);
+  animation: nlm-customizer-modal-scale 0.3s ease forwards;
+}
+
+@keyframes nlm-customizer-modal-scale {
+  from {
+    transform: scale(0.9);
+    opacity: 0;
+  }
+
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.nlm-customizer-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.nlm-customizer-modal-title {
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.nlm-customizer-modal-close {
+  background: transparent;
+  border: none;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 24px;
+  cursor: pointer;
+  padding: 4px;
+  line-height: 1;
+  transition: color 0.2s ease;
+}
+
+.nlm-customizer-modal-close:hover {
+  color: #ffffff;
+}
+
+.nlm-customizer-modal-avatar {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 24px;
+}
+
+.nlm-customizer-modal-avatar img {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+.nlm-customizer-modal-avatar-placeholder {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 48px;
+  border: 3px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+.nlm-customizer-modal-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.nlm-customizer-modal-btn {
+  width: 100%;
+  padding: 12px 20px;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.nlm-customizer-modal-btn-primary {
+  background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+  color: white;
+}
+
+.nlm-customizer-modal-btn-primary:hover {
+  background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(34, 197, 94, 0.3);
+}
+
+.nlm-customizer-modal-btn-danger {
+  background: rgba(239, 68, 68, 0.1);
+  color: #ef4444;
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.nlm-customizer-modal-btn-danger:hover {
+  background: rgba(239, 68, 68, 0.2);
+  border-color: rgba(239, 68, 68, 0.5);
+}
+
+/* カスタムアイコンにクリック可能なスタイル */
+.nlm-customizer-icon-clickable {
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.nlm-customizer-icon-clickable:hover {
+  transform: scale(1.05);
+}
