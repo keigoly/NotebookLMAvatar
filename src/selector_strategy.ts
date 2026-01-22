@@ -215,13 +215,19 @@ export function findAllNotebookElements(): NotebookElement[] {
         // 同じIDが既に処理済みの場合はスキップ
         if (results.some((r) => r.notebookId === notebookId)) continue;
 
-        // 新しいアプローチ: id="project-{UUID}-title" または span.project-button-title 要素から直接ノートブック名を取得
+        let notebookName = 'Unknown Notebook';
+        let titleElement: HTMLElement | null = null;
+
+        // 方法1: id="project-{UUID}-title" 要素を直接検索
         const titleId = `project-${notebookId}-title`;
+        titleElement = document.querySelector<HTMLElement>(`#${CSS.escape(titleId)}`);
 
-        // 方法1: document.querySelector でIDとクラスの両方を使用
-        let titleElement = document.querySelector<HTMLElement>(`#${CSS.escape(titleId)}`);
+        // 方法2: document.getElementById でフォールバック
+        if (!titleElement) {
+            titleElement = document.getElementById(titleId);
+        }
 
-        // 方法2: クラス名で検索してIDを確認
+        // 方法3: span.project-button-title クラスでIDを確認
         if (!titleElement) {
             const allTitles = document.querySelectorAll<HTMLElement>('span.project-button-title');
             for (const title of allTitles) {
@@ -232,18 +238,47 @@ export function findAllNotebookElements(): NotebookElement[] {
             }
         }
 
-        // 方法3: document.getElementById
+        // 方法4: ボタン要素のaria-labelledby属性からタイトルIDを取得
         if (!titleElement) {
-            titleElement = document.getElementById(titleId);
+            const button = document.querySelector<HTMLElement>(`button[aria-labelledby*="${notebookId}"]`);
+            if (button) {
+                const labelledBy = button.getAttribute('aria-labelledby');
+                if (labelledBy) {
+                    // aria-labelledby は複数のIDをスペース区切りで持つ可能性がある
+                    const labelIds = labelledBy.split(' ');
+                    for (const labelId of labelIds) {
+                        if (labelId.includes('title')) {
+                            titleElement = document.getElementById(labelId);
+                            if (titleElement) break;
+                        }
+                    }
+                }
+            }
         }
 
-        let notebookName = 'Unknown Notebook';
+        // 方法5: アイコン要素の親からタイトル要素を探す
+        if (!titleElement) {
+            let parent: HTMLElement | null = iconElement;
+            for (let i = 0; i < 5 && parent; i++) {
+                const titleInParent = parent.querySelector<HTMLElement>('.project-button-title, [class*="title"]');
+                if (titleInParent && titleInParent.textContent?.trim()) {
+                    titleElement = titleInParent;
+                    break;
+                }
+                parent = parent.parentElement;
+            }
+        }
 
+        // タイトル要素からテキストを取得
         if (titleElement) {
             const titleText = titleElement.textContent?.trim();
-            if (titleText && titleText.length > 0) {
+            // 無効なテキストを除外
+            const excludeTexts = ['新規作成', 'ノートブックを新規作成', 'New notebook', 'Create new'];
+            if (titleText && titleText.length > 0 && !excludeTexts.some(ex => titleText.toLowerCase().includes(ex.toLowerCase()))) {
                 notebookName = titleText;
                 console.log(`[NotebookLM Avatar] Title found for ${notebookId}: "${notebookName}"`);
+            } else {
+                console.log(`[NotebookLM Avatar] Title element found but text is invalid: "${titleText}"`);
             }
         } else {
             console.log(`[NotebookLM Avatar] Title element NOT found for: ${titleId}`);
@@ -371,10 +406,42 @@ export function findNotebookElementById(notebookId: string): NotebookElement | n
 
 /**
  * ノートブック名で要素を検索
+ * 完全一致 → 部分一致（前方一致）→ 部分一致（含む）の順で検索
  * @param notebookName 検索するノートブック名
  * @returns 見つかった要素、なければnull
  */
 export function findNotebookElementByName(notebookName: string): NotebookElement | null {
     const all = findAllNotebookElements();
-    return all.find((el) => el.notebookName === notebookName) || null;
+    const searchName = notebookName.toLowerCase().trim();
+
+    // 完全一致
+    const exactMatch = all.find((el) => el.notebookName.toLowerCase().trim() === searchName);
+    if (exactMatch) {
+        console.log(`[NotebookLM Avatar] Exact match found for: "${notebookName}"`);
+        return exactMatch;
+    }
+
+    // 前方一致
+    const startsWithMatch = all.find((el) => el.notebookName.toLowerCase().trim().startsWith(searchName));
+    if (startsWithMatch) {
+        console.log(`[NotebookLM Avatar] Starts-with match found for: "${notebookName}" -> "${startsWithMatch.notebookName}"`);
+        return startsWithMatch;
+    }
+
+    // 部分一致（含む）
+    const includesMatch = all.find((el) => el.notebookName.toLowerCase().trim().includes(searchName));
+    if (includesMatch) {
+        console.log(`[NotebookLM Avatar] Includes match found for: "${notebookName}" -> "${includesMatch.notebookName}"`);
+        return includesMatch;
+    }
+
+    // 逆方向の部分一致（検索名がノートブック名を含む場合）
+    const reverseMatch = all.find((el) => searchName.includes(el.notebookName.toLowerCase().trim()));
+    if (reverseMatch) {
+        console.log(`[NotebookLM Avatar] Reverse match found for: "${notebookName}" -> "${reverseMatch.notebookName}"`);
+        return reverseMatch;
+    }
+
+    console.log(`[NotebookLM Avatar] No match found for: "${notebookName}"`);
+    return null;
 }

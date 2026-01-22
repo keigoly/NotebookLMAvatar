@@ -85,6 +85,13 @@
   animation: nlm-customizer-fade-in 0.3s ease;
 }
 
+/* チャット画面内のカスタムアイコン専用スタイル */
+.nlm-customizer-chat-icon {
+  position: relative !important;
+  top: auto !important;
+  left: auto !important;
+}
+
 /* =====================================================
    ダークモード対応（自動検出）
    ===================================================== */

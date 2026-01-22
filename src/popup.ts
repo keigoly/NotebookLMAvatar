@@ -9,6 +9,7 @@
  */
 
 import { getAllConfigs, saveNotebookIcon, removeNotebookIcon, compressImage, NotebookConfig } from './storage_helper';
+import { t, setLanguage, loadLanguageFromStorage, applyTranslations, Language } from './i18n';
 
 // DOM要素
 let enableToggle: HTMLInputElement;
@@ -20,6 +21,8 @@ let fileName: HTMLSpanElement;
 let addBtn: HTMLButtonElement;
 let refreshBtn: HTMLButtonElement;
 let notebookList: HTMLDivElement;
+let autoFetchBtn: HTMLButtonElement;
+let fetchStatus: HTMLSpanElement;
 
 // 設定画面関連のDOM要素
 let mainScreen: HTMLDivElement;
@@ -44,6 +47,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     addBtn = document.getElementById('addBtn') as HTMLButtonElement;
     refreshBtn = document.getElementById('refreshBtn') as HTMLButtonElement;
     notebookList = document.getElementById('notebookList') as HTMLDivElement;
+    autoFetchBtn = document.getElementById('autoFetchBtn') as HTMLButtonElement;
+    fetchStatus = document.getElementById('fetchStatus') as HTMLSpanElement;
 
     // 設定画面関連のDOM要素を取得
     mainScreen = document.getElementById('mainScreen') as HTMLDivElement;
@@ -57,6 +62,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // 設定を読み込み
     await loadSettings();
+
+    // 言語設定を読み込み、翻訳を適用
+    await loadLanguageFromStorage();
+    applyTranslations();
 
     // ノートブック一覧を表示
     await renderNotebookList();
@@ -117,6 +126,9 @@ function setupEventListeners(): void {
             console.log('[NotebookLM Avatar] No NotebookLM tabs found or message failed');
         }
     });
+
+    // 自動取得ボタン
+    autoFetchBtn.addEventListener('click', handleAutoFetch);
 }
 
 /**
@@ -148,7 +160,12 @@ function setupSettingsListeners(): void {
         radio.addEventListener('change', async (e) => {
             const target = e.target as HTMLInputElement;
             try {
-                await chrome.storage.local.set({ language: target.value });
+                const lang = target.value as Language;
+                setLanguage(lang);
+                await chrome.storage.local.set({ language: lang });
+                applyTranslations();
+                // 動的に生成されるテキストも更新
+                await renderNotebookList();
             } catch (error) {
                 console.error('Failed to save language setting:', error);
             }
@@ -162,6 +179,7 @@ function setupSettingsListeners(): void {
             const target = e.target as HTMLInputElement;
             try {
                 await chrome.storage.local.set({ theme: target.value });
+                applyTheme(target.value);
             } catch (error) {
                 console.error('Failed to save theme setting:', error);
             }
@@ -180,11 +198,11 @@ function setupExternalLinks(): void {
     const privacyLink = document.getElementById('privacyLink');
     const sourceLink = document.getElementById('sourceLink');
     const supportLink = document.getElementById('supportLink');
+    const officialSiteLink = document.getElementById('officialSiteLink');
 
-    // TODO: 実際のURLに置き換える
     bugReportLink?.addEventListener('click', (e) => {
         e.preventDefault();
-        chrome.tabs.create({ url: 'https://github.com/your-repo/issues' });
+        chrome.tabs.create({ url: 'https://docs.google.com/forms/d/e/1FAIpQLSeapAePqkgo6E8iA2uQGL04HhPGS-aqqlNoQfZj8319jIGqFg/viewform?usp=publish-editor' });
     });
 
     privacyLink?.addEventListener('click', (e) => {
@@ -200,6 +218,11 @@ function setupExternalLinks(): void {
     supportLink?.addEventListener('click', (e) => {
         e.preventDefault();
         chrome.tabs.create({ url: 'https://www.amazon.co.jp/hz/wishlist/ls/EB28J89CZWVI?ref_=wl_share' });
+    });
+
+    officialSiteLink?.addEventListener('click', (e) => {
+        e.preventDefault();
+        chrome.tabs.create({ url: 'https://keigoly.jp/' });
     });
 }
 
@@ -232,14 +255,56 @@ function updateToggleDisplay(enabled: boolean): void {
  */
 async function loadSettings(): Promise<void> {
     try {
-        const result = await chrome.storage.local.get('enabled');
+        const result = await chrome.storage.local.get(['enabled', 'theme', 'language']);
         const enabled = result.enabled !== false; // デフォルトは有効
         enableToggle.checked = enabled;
         updateToggleDisplay(enabled);
+
+        // テーマを適用
+        const theme = result.theme || 'system';
+        applyTheme(theme);
+
+        // テーマラジオボタンの状態を復元
+        const themeRadio = document.querySelector(`input[name="theme"][value="${theme}"]`) as HTMLInputElement;
+        if (themeRadio) {
+            themeRadio.checked = true;
+        }
+
+        // 言語ラジオボタンの状態を復元
+        const language = result.language || 'ja';
+        const languageRadio = document.querySelector(`input[name="language"][value="${language}"]`) as HTMLInputElement;
+        if (languageRadio) {
+            languageRadio.checked = true;
+        }
     } catch (error) {
         console.error('Failed to load settings:', error);
         // デフォルト状態を表示
         updateToggleDisplay(true);
+        applyTheme('system');
+    }
+}
+
+/**
+ * テーマを適用
+ */
+function applyTheme(theme: string): void {
+    const body = document.body;
+
+    // 既存のテーマクラスを削除
+    body.classList.remove('theme-light', 'theme-dark');
+
+    if (theme === 'light') {
+        body.classList.add('theme-light');
+    } else if (theme === 'dark') {
+        body.classList.add('theme-dark');
+    } else {
+        // system: OSの設定に従う
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        if (prefersDark) {
+            body.classList.add('theme-dark');
+        } else {
+            body.classList.add('theme-light');
+        }
     }
 }
 
@@ -250,12 +315,12 @@ async function handleAddNotebook(): Promise<void> {
     const notebookName = notebookNameInput.value.trim();
 
     if (!notebookName) {
-        alert('ノートブック名を入力してください');
+        alert(t('enterNotebookName'));
         return;
     }
 
     if (!selectedFile) {
-        alert('画像ファイルを選択してください');
+        alert(t('selectImage'));
         return;
     }
 
@@ -274,13 +339,170 @@ async function handleAddNotebook(): Promise<void> {
         notebookNameInput.value = '';
         fileInput.value = '';
         selectedFile = null;
-        fileName.textContent = '選択されていません';
+        fileName.textContent = t('noFileSelected');
 
         // 一覧を更新
         await renderNotebookList();
     } catch (error) {
         console.error('Failed to add notebook:', error);
-        alert('エラーが発生しました');
+        alert(t('errorOccurred'));
+    }
+}
+
+/**
+ * ノートブックを自動取得（すべてのNotebookLMタブから）
+ */
+async function handleAutoFetch(): Promise<void> {
+    // ボタンを無効化
+    autoFetchBtn.disabled = true;
+    fetchStatus.textContent = t('fetching');
+    fetchStatus.className = 'fetch-status';
+
+    try {
+        // すべてのNotebookLMタブを検索
+        const tabs = await chrome.tabs.query({ url: '*://notebooklm.google.com/*' });
+
+        if (tabs.length === 0) {
+            fetchStatus.textContent = t('openNotebookLM');
+            fetchStatus.className = 'fetch-status error';
+            return;
+        }
+
+        console.log(`[NotebookLM Avatar] Found ${tabs.length} NotebookLM tab(s)`);
+
+        // すべてのタブからノートブックを取得
+        const allNotebooks: Array<{ id: string; name: string }> = [];
+
+        for (const tab of tabs) {
+            if (!tab.id) continue;
+
+            console.log(`[NotebookLM Avatar] Executing script in tab: ${tab.id} (${tab.url})`);
+
+            try {
+                // chrome.scripting.executeScriptを使用して直接ページでスクリプトを実行
+                const results = await chrome.scripting.executeScript({
+                    target: { tabId: tab.id },
+                    func: () => {
+                        // ページ内で実行されるスクリプト
+                        const notebooks: Array<{ id: string; name: string }> = [];
+
+                        // 「マイ ノートブック」セクションを特定
+                        const myProjectsContainer = document.querySelector('.my-projects-container');
+
+                        if (!myProjectsContainer) {
+                            console.log('[NotebookLM Avatar] my-projects-container not found');
+                            return notebooks;
+                        }
+
+                        // マイノートブックセクション内の .project-button-title 要素を検索
+                        const titleElements = myProjectsContainer.querySelectorAll<HTMLElement>('.project-button-title');
+
+                        console.log(`[NotebookLM Avatar] Found ${titleElements.length} notebooks in my-projects-container`);
+
+                        for (const titleElement of titleElements) {
+                            const titleId = titleElement.id;
+                            // project-{UUID}-title からUUIDを抽出
+                            const match = titleId.match(/^project-(.+)-title$/);
+                            if (!match) continue;
+
+                            // 「ノートブックを新規作成」ボタン内の要素をスキップ
+                            const projectButton = titleElement.closest('project-button');
+                            if (!projectButton) {
+                                console.log(`[NotebookLM Avatar] Skipping: not inside project-button`);
+                                continue;
+                            }
+
+                            const notebookId = match[1];
+                            const notebookName = titleElement.textContent?.trim() || 'Unknown';
+
+                            // 無効なエントリをスキップ
+                            const excludeTexts = ['新規作成', 'ノートブックを新規作成', 'New notebook', 'Create new'];
+                            if (excludeTexts.some(ex => notebookName.toLowerCase().includes(ex.toLowerCase()))) {
+                                continue;
+                            }
+
+                            // 重複をスキップ
+                            if (notebooks.some(nb => nb.id === notebookId)) continue;
+
+                            notebooks.push({ id: notebookId, name: notebookName });
+                        }
+
+                        return notebooks;
+                    }
+                });
+
+                if (results && results.length > 0 && results[0].result) {
+                    const tabNotebooks = results[0].result as Array<{ id: string; name: string }>;
+                    console.log(`[NotebookLM Avatar] Found ${tabNotebooks.length} notebooks in tab ${tab.id}`);
+
+                    // 重複を除いて追加（名前ベースで重複判定）
+                    for (const notebook of tabNotebooks) {
+                        if (!allNotebooks.some(n => n.name === notebook.name)) {
+                            allNotebooks.push(notebook);
+                        }
+                    }
+                }
+            } catch (tabError) {
+                console.warn(`[NotebookLM Avatar] Failed to execute script in tab ${tab.id}:`, tabError);
+                // 1つのタブで失敗しても他のタブの処理を続ける
+            }
+        }
+
+        if (allNotebooks.length === 0) {
+            fetchStatus.textContent = t('noNotebooks');
+            fetchStatus.className = 'fetch-status error';
+            return;
+        }
+
+        console.log('[NotebookLM Avatar] Total notebooks found:', allNotebooks);
+
+        // 既存の設定を取得
+        const existingConfigs = await getAllConfigs();
+        let addedCount = 0;
+        let skippedCount = 0;
+
+        // 各ノートブックを保存（アイコンなしで）
+        for (const notebook of allNotebooks) {
+            // 既に同じ名前で登録されているかチェック
+            const alreadyExists = Object.values(existingConfigs).some(
+                config => config.name === notebook.name
+            );
+
+            if (alreadyExists) {
+                skippedCount++;
+                continue;
+            }
+
+            // ノートブック名をIDとして使用
+            const notebookId = `auto_${notebook.name}_${Date.now()}_${addedCount}`;
+
+            // アイコンなし（空文字）で保存（順番をorderとして保存）
+            await saveNotebookIcon(notebookId, '', notebook.name, addedCount);
+            addedCount++;
+        }
+
+        // ステータスを更新
+        if (addedCount > 0) {
+            const addedText = t('addedItems', { count: addedCount });
+            const skippedText = skippedCount > 0 ? ` (${t('skippedItems', { count: skippedCount })})` : '';
+            fetchStatus.textContent = addedText + skippedText;
+            fetchStatus.className = 'fetch-status success';
+        } else {
+            fetchStatus.textContent = t('allRegistered', { count: skippedCount });
+            fetchStatus.className = 'fetch-status';
+        }
+
+        // 一覧を更新
+        await renderNotebookList();
+
+    } catch (error) {
+        console.error('[NotebookLM Avatar] Failed to auto-fetch notebooks:', error);
+        const errorMessage = error instanceof Error ? error.message : String(error);
+        fetchStatus.textContent = `${t('errorOccurred')}: ${errorMessage}`;
+        fetchStatus.className = 'fetch-status error';
+    } finally {
+        // ボタンを再有効化
+        autoFetchBtn.disabled = false;
     }
 }
 
@@ -292,9 +514,17 @@ async function renderNotebookList(): Promise<void> {
     const entries = Object.entries(configs);
 
     if (entries.length === 0) {
-        notebookList.innerHTML = '<div class="empty-message">登録されたアイコンはありません</div>';
+        notebookList.innerHTML = `<div class="empty-message">${t('noRegisteredIcons')}</div>`;
         return;
     }
+
+    // orderでソート（orderがないものは最後に、同じorderなら名前順）
+    entries.sort((a, b) => {
+        const orderA = a[1].order ?? Infinity;
+        const orderB = b[1].order ?? Infinity;
+        if (orderA !== orderB) return orderA - orderB;
+        return (a[1].name || '').localeCompare(b[1].name || '');
+    });
 
     notebookList.innerHTML = '';
 
@@ -314,24 +544,50 @@ function createNotebookItem(notebookId: string, iconBase64: string, notebookName
     // notebookNameを表示名として使用
     const displayName = notebookName || notebookId;
 
+    // アイコンが設定されているかどうかで表示を変える
+    // 未設定時はNotebookLMのデフォルトロゴを表示
+    const iconHtml = iconBase64
+        ? `<img src="${iconBase64}" alt="Icon" class="notebook-icon">`
+        : `<img src="icons/default_notebook.png" alt="Icon" class="notebook-icon notebook-icon-default">`;
+
     item.innerHTML = `
-        <img src="${iconBase64}" alt="Icon" class="notebook-icon">
+        ${iconHtml}
         <span class="notebook-name">${escapeHtml(displayName)}</span>
-        <button class="delete-btn" title="削除">×</button>
+        <div class="menu-container">
+            <button class="menu-btn" title="${t('menu')}">⋮</button>
+            <div class="dropdown-menu">
+                <button class="dropdown-item edit-item">${iconBase64 ? t('changeIcon') : t('setIcon')}</button>
+                <button class="dropdown-item delete-item">${t('delete')}</button>
+            </div>
+        </div>
     `;
 
-    // アイテムクリックで編集モーダル表示
-    item.addEventListener('click', (e) => {
-        if (!(e.target as HTMLElement).classList.contains('delete-btn')) {
-            showEditModal(notebookId, iconBase64, notebookName);
-        }
+    // メニューボタン
+    const menuBtn = item.querySelector('.menu-btn') as HTMLButtonElement;
+    const dropdownMenu = item.querySelector('.dropdown-menu') as HTMLDivElement;
+    const editItem = item.querySelector('.edit-item') as HTMLButtonElement;
+    const deleteItem = item.querySelector('.delete-item') as HTMLButtonElement;
+
+    // メニューボタンクリックでドロップダウン表示
+    menuBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        // 他のメニューを閉じる
+        closeAllDropdowns();
+        dropdownMenu.classList.toggle('show');
     });
 
-    // 削除ボタン
-    const deleteBtn = item.querySelector('.delete-btn') as HTMLButtonElement;
-    deleteBtn.addEventListener('click', async (e) => {
+    // 編集アイテムクリック
+    editItem.addEventListener('click', (e) => {
         e.stopPropagation();
-        if (confirm('このアイコンを削除しますか？')) {
+        dropdownMenu.classList.remove('show');
+        showEditModal(notebookId, iconBase64, notebookName);
+    });
+
+    // 削除アイテムクリック
+    deleteItem.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        dropdownMenu.classList.remove('show');
+        if (confirm(t('confirmDelete'))) {
             await removeNotebookIcon(notebookId);
             await renderNotebookList();
         }
@@ -341,17 +597,38 @@ function createNotebookItem(notebookId: string, iconBase64: string, notebookName
 }
 
 /**
+ * 全てのドロップダウンメニューを閉じる
+ */
+function closeAllDropdowns(): void {
+    const allDropdowns = document.querySelectorAll('.dropdown-menu.show');
+    allDropdowns.forEach(dropdown => dropdown.classList.remove('show'));
+}
+
+// ドキュメントクリックでドロップダウンを閉じる
+document.addEventListener('click', () => {
+    closeAllDropdowns();
+});
+
+/**
  * 編集モーダルを表示
  */
-function showEditModal(notebookId: string, iconBase64: string, notebookName: string): void {
+async function showEditModal(notebookId: string, iconBase64: string, notebookName: string): Promise<void> {
     // 既存のモーダルを削除
     const existingModal = document.querySelector('.modal-overlay');
     if (existingModal) {
         existingModal.remove();
     }
 
+    // 既存の設定からorderを取得
+    const configs = await getAllConfigs();
+    const currentOrder = configs[notebookId]?.order;
+
     // notebookNameを表示名として使用
     const displayName = notebookName || notebookId;
+
+    // 表示するアイコン（未設定時はデフォルトロゴ）
+    const displayIcon = iconBase64 || 'icons/default_notebook.png';
+    const iconClass = iconBase64 ? '' : 'modal-avatar-default';
 
     // モーダルを作成
     const modal = document.createElement('div');
@@ -363,11 +640,11 @@ function showEditModal(notebookId: string, iconBase64: string, notebookName: str
                 <button class="modal-close">&times;</button>
             </div>
             <div class="modal-avatar">
-                <img src="${iconBase64}" alt="Icon">
+                <img src="${displayIcon}" alt="Icon" class="${iconClass}">
             </div>
             <div class="modal-buttons">
-                <button class="modal-btn modal-btn-primary" id="modalChangeBtn">画像を変更</button>
-                <button class="modal-btn modal-btn-danger" id="modalDeleteBtn">アイコンを削除</button>
+                <button class="modal-btn modal-btn-primary" id="modalChangeBtn">${t('changeImage')}</button>
+                <button class="modal-btn modal-btn-danger" id="modalDeleteBtn">${iconBase64 ? t('deleteIcon') : t('cancel')}</button>
             </div>
         </div>
     `;
@@ -407,7 +684,8 @@ function showEditModal(notebookId: string, iconBase64: string, notebookName: str
         if (file) {
             try {
                 const base64 = await compressImage(file);
-                await saveNotebookIcon(notebookId, base64, notebookName);
+                // orderを維持して保存
+                await saveNotebookIcon(notebookId, base64, notebookName, currentOrder);
 
                 // モーダル内の画像を更新
                 const modalImg = modal.querySelector('.modal-avatar img') as HTMLImageElement;

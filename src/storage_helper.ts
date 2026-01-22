@@ -20,6 +20,7 @@ const STORAGE_KEY = 'notebook_config';
 export interface NotebookIconConfig {
     icon: string; // Base64 encoded image
     name: string; // ノートブック名（マッチング用）
+    order?: number; // 表示順序（小さい方が先）
 }
 
 /**
@@ -137,10 +138,15 @@ export async function findConfigByName(notebookName: string): Promise<{ id: stri
  * @param notebookId ノートブックID（ユニークキー）
  * @param base64 Base64エンコードされた画像
  * @param name ノートブック名（マッチング用）
+ * @param order 表示順序（省略時は追加されない）
  */
-export async function saveNotebookIcon(notebookId: string, base64: string, name: string): Promise<void> {
+export async function saveNotebookIcon(notebookId: string, base64: string, name: string, order?: number): Promise<void> {
     const configs = await getAllConfigs();
-    configs[notebookId] = { icon: base64, name };
+    const configData: NotebookIconConfig = { icon: base64, name };
+    if (order !== undefined) {
+        configData.order = order;
+    }
+    configs[notebookId] = configData;
 
     return new Promise((resolve, reject) => {
         chrome.storage.local.set({ [STORAGE_KEY]: configs }, () => {

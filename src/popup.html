@@ -16,9 +16,9 @@
             <div class="popup-header">
                 <h1 class="popup-title">NotebookLM Avatar</h1>
                 <div class="popup-controls">
-                    <button id="settingsBtn" class="icon-btn" title="設定">⚙️</button>
+                    <button id="settingsBtn" class="icon-btn" data-i18n-title="settingsTooltip">⚙️</button>
                     <div class="toggle-container">
-                        <span class="toggle-label">状態:</span>
+                        <span class="toggle-label" data-i18n="status">状態:</span>
                         <label class="toggle-switch">
                             <input type="checkbox" id="enableToggle" checked>
                             <span class="toggle-slider"></span>
@@ -28,27 +28,39 @@
                 </div>
             </div>
 
+            <!-- 自動取得セクション -->
+            <div class="auto-fetch-section">
+                <button id="autoFetchBtn" class="auto-fetch-btn" data-i18n="autoFetch">
+                    ノートブックを自動取得
+                </button>
+                <span id="fetchStatus" class="fetch-status"></span>
+            </div>
+
             <!-- 新規登録フォーム -->
             <div class="form-section">
-                <div class="form-group">
-                    <label class="form-label">1. 対象のノートブック名:</label>
-                    <input type="text" id="notebookName" class="form-input" placeholder="ノートブック名を入力してください">
+                <div class="section-divider">
+                    <span class="divider-text" data-i18n="manualAdd">または手動で追加</span>
                 </div>
                 <div class="form-group">
-                    <label class="form-label">2. アイコン画像を選択:</label>
+                    <label class="form-label" data-i18n="notebookNameLabel">対象のノートブック名:</label>
+                    <input type="text" id="notebookName" class="form-input"
+                        data-i18n-placeholder="notebookNamePlaceholder" placeholder="ノートブック名を入力してください">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" data-i18n="selectIconLabel">アイコン画像を選択:</label>
                     <div class="file-input-container">
-                        <button id="selectFileBtn" class="file-btn">ファイルを選択</button>
-                        <span id="fileName" class="file-name">選択されていません</span>
+                        <button id="selectFileBtn" class="file-btn" data-i18n="selectFile">ファイルを選択</button>
+                        <span id="fileName" class="file-name" data-i18n="noFileSelected">選択されていません</span>
                         <input type="file" id="fileInput" accept="image/*" hidden>
                     </div>
                 </div>
-                <button id="addBtn" class="add-btn">設定を追加</button>
+                <button id="addBtn" class="add-btn" data-i18n="addSettings">設定を追加</button>
             </div>
 
             <!-- 登録済みリスト -->
             <div class="list-section">
-                <span class="list-title">登録済み:</span>
-                <button id="refreshBtn" class="refresh-btn">更新</button>
+                <span class="list-title" data-i18n="registered">登録済み:</span>
+                <button id="refreshBtn" class="refresh-btn" data-i18n="refresh">更新</button>
                 <div id="notebookList" class="notebook-list">
                     <!-- 動的に生成される -->
                 </div>
@@ -65,13 +77,13 @@
             <!-- 設定ヘッダー -->
             <div class="settings-header">
                 <button id="backBtn" class="back-btn">←</button>
-                <h2 class="settings-title">設定</h2>
+                <h2 class="settings-title" data-i18n="settings">設定</h2>
             </div>
 
             <!-- 言語設定 -->
             <div class="accordion-section">
                 <button class="accordion-header" data-section="language">
-                    <span class="accordion-title">言語設定</span>
+                    <span class="accordion-title" data-i18n="languageSettings">言語設定</span>
                     <span class="accordion-icon">▼</span>
                 </button>
                 <div class="accordion-content" id="languageContent">
@@ -93,7 +105,7 @@
             <!-- ダークモード -->
             <div class="accordion-section">
                 <button class="accordion-header" data-section="theme">
-                    <span class="accordion-title">ダークモード</span>
+                    <span class="accordion-title" data-i18n="background">背景</span>
                     <span class="accordion-icon">▼</span>
                 </button>
                 <div class="accordion-content" id="themeContent">
@@ -101,17 +113,17 @@
                         <label class="radio-item">
                             <input type="radio" name="theme" value="system" checked>
                             <span class="radio-circle"></span>
-                            <span class="radio-label">デバイスの設定に合わせる</span>
+                            <span class="radio-label" data-i18n="systemTheme">デバイスの設定に合わせる</span>
                         </label>
                         <label class="radio-item">
                             <input type="radio" name="theme" value="light">
                             <span class="radio-circle"></span>
-                            <span class="radio-label">ライト</span>
+                            <span class="radio-label" data-i18n="lightTheme">ライト</span>
                         </label>
                         <label class="radio-item">
                             <input type="radio" name="theme" value="dark">
                             <span class="radio-circle"></span>
-                            <span class="radio-label">ダーク</span>
+                            <span class="radio-label" data-i18n="darkTheme">ダーク</span>
                         </label>
                     </div>
                 </div>
@@ -120,7 +132,7 @@
             <!-- その他・問い合わせ -->
             <div class="accordion-section">
                 <button class="accordion-header" data-section="other">
-                    <span class="accordion-title">その他・問い合わせ</span>
+                    <span class="accordion-title" data-i18n="otherInquiry">その他・問い合わせ</span>
                     <span class="accordion-icon">▼</span>
                 </button>
                 <div class="accordion-content" id="otherContent">
@@ -134,8 +146,8 @@
                                 </svg>
                             </span>
                             <div class="link-text">
-                                <span class="link-title">不具合の報告</span>
-                                <span class="link-description">バグ報告や機能要望はこちら</span>
+                                <span class="link-title" data-i18n="bugReport">不具合の報告</span>
+                                <span class="link-description" data-i18n="bugReportDesc">バグ報告や機能要望はこちら</span>
                             </div>
                             <span class="external-icon">
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -153,8 +165,8 @@
                                 </svg>
                             </span>
                             <div class="link-text">
-                                <span class="link-title">プライバシーポリシー</span>
-                                <span class="link-description">個人情報の取り扱いについて</span>
+                                <span class="link-title" data-i18n="privacyPolicy">プライバシーポリシー</span>
+                                <span class="link-description" data-i18n="privacyPolicyDesc">個人情報の取り扱いについて</span>
                             </div>
                             <span class="external-icon">
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -172,8 +184,8 @@
                                 </svg>
                             </span>
                             <div class="link-text">
-                                <span class="link-title">ソースコード</span>
-                                <span class="link-description">GitHubでコードを見る</span>
+                                <span class="link-title" data-i18n="sourceCode">ソースコード</span>
+                                <span class="link-description" data-i18n="sourceCodeDesc">GitHubでコードを見る</span>
                             </div>
                             <span class="external-icon">
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -195,8 +207,25 @@
                                 </svg>
                             </span>
                             <div class="link-text">
-                                <span class="link-title">開発者を支援する</span>
-                                <span class="link-description">Amazon 欲しいものリスト</span>
+                                <span class="link-title" data-i18n="supportDev">開発者を支援する</span>
+                                <span class="link-description" data-i18n="supportDevDesc">Amazon 欲しいものリスト</span>
+                            </div>
+                            <span class="external-icon">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2">
+                                    <path
+                                        d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3" />
+                                </svg>
+                            </span>
+                        </a>
+                        <a href="#" id="officialSiteLink" class="link-item">
+                            <span class="link-icon phoenix-icon">
+                                <img src="icons/phoenix.png" alt="Phoenix" width="18" height="18"
+                                    style="object-fit: contain;">
+                            </span>
+                            <div class="link-text">
+                                <span class="link-title" data-i18n="officialSite">開発者のオフィシャルサイト</span>
+                                <span class="link-description">KEIGOLY Official</span>
                             </div>
                             <span class="external-icon">
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"

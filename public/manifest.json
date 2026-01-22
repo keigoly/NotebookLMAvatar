@@ -4,7 +4,8 @@
     "version": "1.0.0",
     "description": "Customize NotebookLM notebook icons with your own images",
     "permissions": [
-        "storage"
+        "storage",
+        "scripting"
     ],
     "host_permissions": [
         "*://notebooklm.google.com/*"
