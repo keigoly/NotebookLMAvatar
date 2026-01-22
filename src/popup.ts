@@ -9,7 +9,7 @@
  */
 
 import { getAllConfigs, saveNotebookIcon, removeNotebookIcon, compressImage, NotebookConfig } from './storage_helper';
-import { t, setLanguage, loadLanguageFromStorage, applyTranslations, Language } from './i18n';
+import { t, setLanguage, loadLanguageFromStorage, applyTranslations, Language, getCurrentLanguage } from './i18n';
 
 // DOM要素
 let enableToggle: HTMLInputElement;
@@ -207,12 +207,16 @@ function setupExternalLinks(): void {
 
     privacyLink?.addEventListener('click', (e) => {
         e.preventDefault();
-        chrome.tabs.create({ url: 'https://your-site.com/privacy' });
+        // 言語に応じてプライバシーポリシーのURLを切り替え
+        const privacyUrl = getCurrentLanguage() === 'en'
+            ? 'https://github.com/keigoly/NotebookLMAvatar/blob/main/PRIVACY_POLICY_EN.md'
+            : 'https://github.com/keigoly/NotebookLMAvatar/blob/main/PRIVACY_POLICY.md';
+        chrome.tabs.create({ url: privacyUrl });
     });
 
     sourceLink?.addEventListener('click', (e) => {
         e.preventDefault();
-        chrome.tabs.create({ url: 'https://github.com/your-repo' });
+        chrome.tabs.create({ url: 'https://github.com/keigoly/NotebookLMAvatar' });
     });
 
     supportLink?.addEventListener('click', (e) => {
